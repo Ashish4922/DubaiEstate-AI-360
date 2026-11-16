@@ -36,11 +36,25 @@ class Settings:
         dataset_rel_path = os.getenv("DATASET_DIR", "../../DataSets")
         self.dataset_dir: Path = (BASE_DIR / dataset_rel_path).resolve()
 
-        # CORS origins
-        frontend_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
+        # CORS origins (support both localhost and 127.0.0.1 on common dev ports)
+        frontend_origin = os.getenv(
+            "FRONTEND_ORIGIN",
+            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174",
+        )
         self.cors_origins: List[str] = [
             origin.strip() for origin in frontend_origin.split(",") if origin.strip()
         ]
+        # Always guarantee local development origins are present
+        for default_origin in [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:5174",
+            "http://127.0.0.1:5174",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ]:
+            if default_origin not in self.cors_origins:
+                self.cors_origins.append(default_origin)
 
     @property
     def is_development(self) -> bool:
