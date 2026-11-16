@@ -36,3 +36,51 @@ Excluded identifiers and initially unsuitable columns, including `TRANSACTION_NU
 Completed initial dataset validation, target definition, provisional feature selection, and comparable-sales auditing. No original records were deleted or modified.
 
 **Note:** Comparable-sales eligibility and final feature suitability remain provisional pending further validation.
+
+---
+
+# Full Stack Application & Intelligence Platform (Week 1 Complete)
+
+## Overview
+The Full Stack domain provides the production REST API and interactive analytics dashboard for **DubaiEstate AI 360**.
+
+### Key Deliverables:
+- **Backend (FastAPI):** Ingests and caches 134,185 verified transactions from `DataSets/dubai_transactions_2026_part_1.csv` and `DataSets/dubai_transactions_2026_part_2.csv`.
+- **API Endpoints:** `/health`, `/api/transactions` (paginated & filtered), `/api/summary` (KPI aggregations), and `/api/metadata`.
+- **Frontend (React 18 + Vite):** Executive Dashboard with KPI cards, monthly activity chart, property breakdown, and transaction table with 4 UI states (loading, live data, empty, error).
+- **Automated Tests:** 17/17 passing Pytest tests verifying health, pagination, filtering, date range validation, and synthetic data isolation.
+
+## Quickstart Instructions
+
+### 1. Backend Startup
+```powershell
+# Navigate to backend
+Set-Location Full-Stack/backend
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Start FastAPI server
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+- API Documentation: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- Health Check: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+
+### 2. Frontend Startup
+```powershell
+# Navigate to frontend
+Set-Location Full-Stack/frontend
+
+# Install dependencies & run development server
+npm install
+npm run dev
+```
+- Web Application: [http://localhost:5173](http://localhost:5173)
+
+### 3. Automated Test Execution
+```powershell
+python -m pytest Full-Stack/backend/tests -v
+```
+
+See [docs/WEEK_1_COMPLETION_REPORT.md](docs/WEEK_1_COMPLETION_REPORT.md) and [Full-Stack/README.md](Full-Stack/README.md) for complete technical documentation.
+
