@@ -10,6 +10,11 @@ from app.schemas.transaction import (
     PropertyTypeBreakdownItem,
     TopAreaItem,
 )
+from app.schemas.summary import (
+    SummaryResponse,
+    SummaryKPIs,
+    SummaryFilters,
+)
 
 __all__ = [
     "RootResponse",
@@ -23,4 +28,7 @@ __all__ = [
     "MonthlyActivityItem",
     "PropertyTypeBreakdownItem",
     "TopAreaItem",
+    "SummaryResponse",
+    "SummaryKPIs",
+    "SummaryFilters",
 ]

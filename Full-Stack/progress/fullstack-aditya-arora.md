@@ -3,86 +3,61 @@
 ## Intern Information
 - **Name:** Aditya Arora
 - **Domain:** Full Stack
-- **Week:** 1 Complete (Days 1–7)
-- **Active Git Branch:** `feature/week1-fullstack-task-aditya-arora`
-- **Current Status:** All Week 1 milestones fully implemented, tested, and validated.
+- **Week:** 2 (Days 1–3 Completed)
+- **Active Git Branch:** `feature/week2-fullstack-task-aditya-arora`
+- **Current Status:** Week 2 Days 1, 2, and 3 fully implemented, tested, and validated.
 
 ---
 
 ## 1. Executive Summary
 
-During Week 1, the entire Full Stack foundation for **DubaiEstate AI 360** was architected, implemented, and verified. The platform provides a production-grade FastAPI backend ingesting 134,185 verified Dubai Land Department transactions from dual approved CSV datasets, complete with multi-field filtering, deterministic pagination, aggregate KPI metrics, and a modern React 18 analytical dashboard.
+In Week 2, the backend architecture was reorganized into modular routes, services, schemas, and utilities. The transaction listing API (`GET /api/transactions`) was hardened with comprehensive input validation (returning HTTP 422 for malformed parameters). The summary analytics API (`GET /api/summary`) was created in `summary_service.py` to calculate core platform KPIs with 100% verified alignment against independent Pandas calculations.
 
 ---
 
-## 2. Daily Milestones Implemented
+## 2. Milestones Implemented
 
-### Day 1: Architecture Skeleton & Environment Isolation
-- Established decoupled backend (`Full-Stack/backend`) and frontend (`Full-Stack/frontend`) skeletons.
-- Formulated multi-tier `.gitignore` preventing commits of `.env`, `node_modules`, `venv`, or artifacts.
-- Created safe `.env.example` templates with non-secret defaults.
-- Documented verified PowerShell setup commands in `Full-Stack/README.md`.
+### Week 2 Day 1: Backend Architecture
+- Structured application into modular layers:
+  - `Full-Stack/backend/app/api/routes/` (`health.py`, `transactions.py`, `summary.py`)
+  - `Full-Stack/backend/app/schemas/` (`common.py`, `transaction.py`, `summary.py`)
+  - `Full-Stack/backend/app/services/` (`transaction_service.py`, `summary_service.py`)
+  - `Full-Stack/backend/app/utils/` (`data_loader.py`, `logger.py`)
+- Added architectural test suite in `tests/test_architecture.py`.
 
-### Day 2: FastAPI Backend Health Check
-- Created `GET /health` and `GET /api/v1/health` communicating API availability, version, environment, and dataset cache diagnostics.
-- Configured CORS middleware for local frontend origins (`http://localhost:5173`).
-- Built automated health test suite in `Full-Stack/backend/tests/test_health.py`.
+### Week 2 Day 2: Transaction Listing API
+- Implemented `GET /api/transactions` supporting deterministic pagination and multi-field filtering.
+- Implemented strict validation returning HTTP 422 for:
+  - Non-positive page numbers (`page < 1`)
+  - Out-of-bounds page sizes (`page_size < 1` or `page_size > 100`)
+  - Malformed date strings (non `YYYY-MM-DD`)
+  - Inverted date ranges (`start_date > end_date`)
+- Verified all 11 test scenarios in `tests/test_transactions.py`.
 
-### Day 3: Transactions API & Data Ingestion
-- Created `DataLoader` singleton discovering and caching `dubai_transactions_2026_part_1.csv` and `dubai_transactions_2026_part_2.csv` (134,185 total rows).
-- Implemented `GET /api/transactions` supporting deterministic pagination (`page`, `page_size`).
-- Normalized column types and converted NaN/inf values into standard JSON-compatible nulls.
-
-### Day 4: Multi-Field Query Filtering & Validation
-- Extended `/api/transactions` with query filters:
-  - `area`: Case-insensitive community name match.
-  - `property_type`: Filter by property classification or subtype (`Unit`, `Building`, `Land`, etc.).
-  - `start_date` & `end_date`: Chronological bounding (format: `YYYY-MM-DD`).
-- Implemented strict input validation returning HTTP 400 for malformed dates and reversed ranges.
-- Ensured total counts reflect the filtered dataset prior to pagination.
-
-### Day 5: Frontend Transactions Explorer Table
-- Connected React client to FastAPI backend via `src/services/api.js`.
-- Rendered live transaction data: Transaction Number, Date, Area, Type, Subtype, Value (AED), Area (m²), and Procedure.
-- Implemented all 4 mandatory UI states: Loading, Live Data, Empty State, and Error State with retry.
-- Built interactive pagination controls and filter input controls.
-
-### Day 6: Executive Dashboard Shell & KPI Cards
-- Implemented 4 core KPI cards:
-  1. **Total Transactions:** 134,185
-  2. **Total Transaction Value:** AED 410.12B
-  3. **Median Transaction Value:** AED 1.41M
-  4. **Distinct Communities:** 253 unique areas
-- Implemented `GET /api/summary` calculating real-time aggregate statistics.
-- Built interactive visualizations: Monthly transaction volume bar chart, property type distribution breakdown, and top 10 communities leaderboard.
-
-### Day 7: Integration, Testing & Documentation
-- Automated backend test suite: 17/17 tests passing via `pytest Full-Stack/backend/tests -v` in 2.88s.
-- Frontend build verified: `npm run build` executed cleanly in 635ms with 0 errors.
-- Authored complete documentation in `docs/`:
-  - `WEEK_1_COMPLETION_REPORT.md`
-  - `ARCHITECTURE.md`
-  - `API_DOCUMENTATION.md`
-  - `DATASET_NOTES.md`
-  - `TESTING_REPORT.md`
-  - `KNOWN_LIMITATIONS.md`
+### Week 2 Day 3: Summary API
+- Implemented `GET /api/summary` supporting identical filtering semantics to `/api/transactions`.
+- Calculated core KPIs:
+  1. `transaction_count`: Total eligible records matching filter
+  2. `total_transaction_value`: Sum of valid transaction consideration in AED
+  3. `median_transaction_value`: Median valid transaction consideration in AED
+  4. `distinct_areas`: Distinct community count in filtered set
+  5. `currency`: "AED"
+- Validated every KPI against independent Pandas calculations in `tests/test_summary.py`.
 
 ---
 
-## 3. Verification Test Evidence
+## 3. Testing Summary
 
-| Check / Test | Command Executed | Result | Status |
-| :--- | :--- | :--- | :---: |
-| **Backend Health Tests** | `pytest tests/test_health.py` | 4 passed | PASS |
-| **Transactions & Filter Tests** | `pytest tests/test_transactions.py` | 11 passed | PASS |
-| **Summary & KPI Tests** | `pytest tests/test_summary.py` | 2 passed | PASS |
-| **Complete Backend Suite** | `pytest Full-Stack/backend/tests -v` | 17 passed in 2.88s (0 warnings) | PASS |
-| **Frontend Production Build** | `npm run build` | Built in 635ms (0 errors) | PASS |
-| **Dataset Hash Verification** | `Get-FileHash DataSets/*.csv` | Hashes identical to initial audit | PASS |
-| **Git Working Tree Cleanliness** | `git status` | Only tracked application source files | PASS |
+| Suite | Tests Executed | Passed | Failed | Status |
+| :--- | :---: | :---: | :---: | :---: |
+| **Architecture (`test_architecture.py`)** | 5 | 5 | 0 | PASS |
+| **Health Check (`test_health.py`)** | 4 | 4 | 0 | PASS |
+| **Transactions Listing (`test_transactions.py`)** | 11 | 11 | 0 | PASS |
+| **Summary & KPIs (`test_summary.py`)** | 8 | 8 | 0 | PASS |
+| **Total Backend Test Suite** | **28** | **28** | **0** | **PASS** |
 
 ---
 
-## 4. Final Verdict
+## 4. Dataset Integrity
 
-**WEEK 1 COMPLETED — READY FOR WEEK 2**
+- SHA-256 hashes of `dubai_transactions_2026_part_1.csv` and `dubai_transactions_2026_part_2.csv` are strictly preserved without modification.

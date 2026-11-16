@@ -5,18 +5,19 @@ and real estate data intelligence for Dubai real estate transactions.
 """
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, status
+from typing import Optional
+from fastapi import FastAPI, Query, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.api.router import api_router
-from app.api.v1.endpoints.health import get_health
-from app.api.v1.endpoints.transactions import get_transactions, get_summary, get_metadata
+from app.api.routes.health import get_health
+from app.api.routes.summary import get_summary
+from app.api.routes.transactions import get_transactions, get_metadata
 from app.schemas.common import RootResponse, HealthResponse
+from app.schemas.summary import SummaryResponse
 from app.schemas.transaction import (
     TransactionListResponse,
-    TransactionSummaryResponse,
     TransactionMetadataResponse,
 )
 from app.utils.logger import logger
@@ -82,7 +83,7 @@ async def root() -> RootResponse:
     )
 
 
-# Day 2 Requirement: Direct GET /health endpoint
+# Health check direct endpoint
 @app.get(
     "/health",
     response_model=HealthResponse,
@@ -94,17 +95,24 @@ async def health_check() -> HealthResponse:
     return await get_health()
 
 
-# Direct shortcuts for Week 1 specifications
+# Direct summary shortcut
 @app.get(
     "/summary",
-    response_model=TransactionSummaryResponse,
+    response_model=SummaryResponse,
     summary="Platform Summary KPIs",
     tags=["Summary"],
     include_in_schema=False,
 )
-async def direct_summary() -> TransactionSummaryResponse:
+async def direct_summary(
+    area: Optional[str] = Query(None),
+    property_type: Optional[str] = Query(None),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
+) -> SummaryResponse:
     """Retrieve summary KPIs directly."""
-    return await get_summary()
-
-
-
+    return await get_summary(
+        area=area,
+        property_type=property_type,
+        start_date=start_date,
+        end_date=end_date,
+    )

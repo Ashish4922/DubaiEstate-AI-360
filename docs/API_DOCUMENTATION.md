@@ -1,4 +1,4 @@
-# DubaiEstate AI 360 — API Documentation (Week 1)
+# DubaiEstate AI 360 — API Documentation (Week 2)
 
 **Base URL:** `http://127.0.0.1:8000`  
 **Interactive Swagger UI:** `http://127.0.0.1:8000/docs`  
@@ -8,7 +8,7 @@
 
 ## 1. Health Endpoints
 
-### `GET /health` (and `GET /api/v1/health`)
+### `GET /health` (and `GET /api/v1/health`, `GET /api/health`)
 Returns operational availability, environment metadata, and dataset cache diagnostics.
 
 - **Status Code:** `200 OK`
@@ -28,7 +28,7 @@ Returns operational availability, environment metadata, and dataset cache diagno
 
 ---
 
-## 2. Transactions API
+## 2. Transactions Listing API (Week 2 Day 2)
 
 ### `GET /api/transactions` (and `GET /api/v1/transactions`)
 Query real estate transactions with deterministic pagination and multi-field filtering.
@@ -36,18 +36,18 @@ Query real estate transactions with deterministic pagination and multi-field fil
 #### Query Parameters:
 | Parameter | Type | Required | Default | Description | Validation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `page` | `int` | No | `1` | Page number (1-based index) | Must be `>= 1` |
-| `page_size` | `int` | No | `20` | Records per page | `1 <= page_size <= 100` |
+| `page` | `int` | No | `1` | Page number (1-based index) | Must be `>= 1` (returns HTTP 422 if `< 1`) |
+| `page_size` | `int` | No | `20` | Records per page | `1 <= page_size <= 100` (returns HTTP 422 if out of bounds) |
 | `area` | `string` | No | `null` | Filter by area / community name | Case-insensitive substring match |
 | `property_type` | `string` | No | `null` | Property classification or subtype | Matches `PROP_TYPE_EN` or `PROP_SB_TYPE_EN` |
-| `start_date` | `string` | No | `null` | Chronological start date | Format: `YYYY-MM-DD` |
-| `end_date` | `string` | No | `null` | Chronological end date | Format: `YYYY-MM-DD` |
+| `start_date` | `string` | No | `null` | Chronological start date | Format: `YYYY-MM-DD` (returns HTTP 422 if malformed) |
+| `end_date` | `string` | No | `null` | Chronological end date | Format: `YYYY-MM-DD` (returns HTTP 422 if malformed) |
 | `min_value` | `float` | No | `null` | Minimum transaction value in AED | Must be `>= 0` |
 | `max_value` | `float` | No | `null` | Maximum transaction value in AED | Must be `>= 0` |
 
 #### Example Request:
 ```http
-GET /api/transactions?area=Dubai%20Marina&property_type=Unit&start_date=2026-01-01&end_date=2026-03-31&page=1&page_size=2
+GET /api/transactions?area=Dubai%20Marina&property_type=Unit&start_date=2026-01-01&end_date=2026-06-30&page=1&page_size=2
 ```
 
 #### Example Response (`200 OK`):
@@ -87,84 +87,66 @@ GET /api/transactions?area=Dubai%20Marina&property_type=Unit&start_date=2026-01-
 }
 ```
 
-#### Error Responses:
-- **`400 Bad Request`** (Invalid date format):
+#### Error Validation Responses (`422 Unprocessable Entity`):
+- **Malformed date:**
   ```json
   {
-    "detail": "Invalid date format for 'start_date': '2026-99-99'. Expected format is YYYY-MM-DD."
+    "detail": "Invalid date format for 'start_date': 'invalid-date'. Expected format is YYYY-MM-DD."
   }
   ```
-- **`400 Bad Request`** (Reversed chronological date range):
+- **Inverted date range (`start_date > end_date`):**
   ```json
   {
     "detail": "start_date cannot be chronologically after end_date."
   }
   ```
-- **`422 Unprocessable Entity`** (Out-of-bounds pagination):
-  ```json
-  {
-    "detail": [
-      {
-        "type": "greater_than_equal",
-        "loc": ["query", "page"],
-        "msg": "Input should be greater than or equal to 1"
-      }
-    ]
-  }
-  ```
 
 ---
 
-## 3. Summary & KPI Analytics API
+## 3. Summary & KPI Analytics API (Week 2 Day 3)
 
 ### `GET /api/summary` (and `GET /api/v1/summary`)
-Calculates platform-wide aggregate KPIs and distribution figures for the executive dashboard.
+Calculates platform-wide aggregate KPIs across all records matching the filter criteria.
 
-- **Status Code:** `200 OK`
-- **Response Model:** `TransactionSummaryResponse`
+#### Query Parameters:
+| Parameter | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `area` | `string` | No | Community name filter |
+| `property_type` | `string` | No | Property type classification |
+| `start_date` | `string` | No | Chronological start date (YYYY-MM-DD) |
+| `end_date` | `string` | No | Chronological end date (YYYY-MM-DD) |
 
-#### Example Response:
+#### Example Request:
+```http
+GET /api/summary?area=Dubai%20Marina
+```
+
+#### Example Response (`200 OK`):
 ```json
 {
   "success": true,
-  "total_transactions": 134185,
-  "total_value_aed": 410121700853.05,
-  "median_value_aed": 1410000.0,
-  "average_value_aed": 3056389.99,
-  "distinct_areas": 253,
+  "filters": {
+    "area": "Dubai Marina",
+    "property_type": null,
+    "start_date": null,
+    "end_date": null
+  },
+  "kpis": {
+    "transaction_count": 1783,
+    "total_transaction_value": 5166084643.08,
+    "median_transaction_value": 1950000.0,
+    "distinct_areas": 1,
+    "currency": "AED"
+  },
+  "total_transactions": 1783,
+  "total_value_aed": 5166084643.08,
+  "median_value_aed": 1950000.0,
+  "average_value_aed": 2897411.47,
+  "distinct_areas": 1,
   "distinct_property_types": 3,
-  "monthly_activity": [
-    {
-      "month": "2026-01",
-      "count": 24890,
-      "total_value_aed": 72450123400.5
-    }
-  ],
-  "property_type_breakdown": [
-    {
-      "property_type": "Unit",
-      "count": 105420,
-      "percentage": 78.56
-    },
-    {
-      "property_type": "Building",
-      "count": 18200,
-      "percentage": 13.56
-    },
-    {
-      "property_type": "Land",
-      "count": 10565,
-      "percentage": 7.87
-    }
-  ],
-  "top_areas": [
-    {
-      "area": "Al Barsha South Fourth",
-      "count": 11842,
-      "total_value_aed": 19485002130.0,
-      "median_value_aed": 1250000.0
-    }
-  ]
+  "monthly_activity": [...],
+  "property_type_breakdown": [...],
+  "top_areas": [...]
 }
 ```
 
@@ -174,6 +156,3 @@ Calculates platform-wide aggregate KPIs and distribution figures for the executi
 
 ### `GET /api/metadata` (and `GET /api/v1/metadata`)
 Extracts available distinct area names and property classifications for search autocompletion.
-
-- **Status Code:** `200 OK`
-- **Response Model:** `TransactionMetadataResponse`
