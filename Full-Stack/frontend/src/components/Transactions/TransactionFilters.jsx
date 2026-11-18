@@ -2,8 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { getMetadata } from '../../services/api';
 import './Transactions.css';
 
-export default function TransactionFilters({ filters, onFilterChange, onApply, onReset }) {
+export default function TransactionFilters({
+  filters,
+  onFilterChange,
+  onApply,
+  onReset,
+  loading = false,
+}) {
   const [metadata, setMetadata] = useState({ areas: [], property_types: [] });
+  const [metadataLoading, setMetadataLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
@@ -16,17 +23,27 @@ export default function TransactionFilters({ filters, onFilterChange, onApply, o
           });
         }
       })
-      .catch(() => {
-        // Fallback silently if metadata endpoint not ready
+      .catch((err) => {
+        console.warn('Failed to load filter metadata:', err);
+      })
+      .finally(() => {
+        if (isMounted) setMetadataLoading(false);
       });
     return () => {
       isMounted = false;
     };
   }, []);
 
-  const handleChange = (e) => {
+  const handleDropdownChange = (e) => {
     const { name, value } = e.target;
-    onFilterChange(name, value);
+    // Notify parent with autoApply=true for dropdowns to immediately synchronize table and KPIs
+    onFilterChange(name, value, true);
+  };
+
+  const handleDateChange = (e) => {
+    const { name, value } = e.target;
+    // Keep local change for dates; applied via form submission or Apply button
+    onFilterChange(name, value, false);
   };
 
   const handleSubmit = (e) => {
@@ -36,44 +53,58 @@ export default function TransactionFilters({ filters, onFilterChange, onApply, o
 
   return (
     <form className="filters-card" onSubmit={handleSubmit}>
+      <div className="filters-header">
+        <span className="filters-title">🔍 Market &amp; Community Filters</span>
+        {(filters.area || filters.propertyType || filters.startDate || filters.endDate) && (
+          <span className="filters-active-tag">Active Filters Applied</span>
+        )}
+      </div>
+
       <div className="filters-grid">
-        {/* Area Filter */}
+        {/* Area Filter Dropdown */}
         <div className="filter-group">
           <label htmlFor="filter-area">Community / Area</label>
-          <input
+          <select
             id="filter-area"
-            type="text"
             name="area"
-            list="areas-datalist"
-            placeholder="e.g. Dubai Marina, Business Bay"
             value={filters.area || ''}
-            onChange={handleChange}
-          />
-          <datalist id="areas-datalist">
-            {metadata.areas.slice(0, 50).map((a) => (
-              <option key={a} value={a} />
+            onChange={handleDropdownChange}
+            disabled={metadataLoading}
+          >
+            <option value="">
+              {metadataLoading
+                ? 'Loading areas...'
+                : `All Communities (${metadata.areas.length})`}
+            </option>
+            {metadata.areas.map((areaName) => (
+              <option key={areaName} value={areaName}>
+                {areaName}
+              </option>
             ))}
-          </datalist>
+          </select>
         </div>
 
-        {/* Property Type Filter */}
+        {/* Property Type Filter Dropdown */}
         <div className="filter-group">
           <label htmlFor="filter-prop-type">Property Type</label>
           <select
             id="filter-prop-type"
             name="propertyType"
             value={filters.propertyType || ''}
-            onChange={handleChange}
+            onChange={handleDropdownChange}
+            disabled={metadataLoading}
           >
             <option value="">All Classifications</option>
-            {metadata.property_types.map((t) => (
-              <option key={t} value={t}>
-                {t}
+            {metadata.property_types.map((type) => (
+              <option key={type} value={type}>
+                {type}
               </option>
             ))}
+            {/* Common property subtypes from dataset for convenience */}
             <option value="Flat">Flat</option>
             <option value="Villa">Villa</option>
             <option value="Office">Office</option>
+            <option value="Commercial">Commercial</option>
           </select>
         </div>
 
@@ -85,7 +116,7 @@ export default function TransactionFilters({ filters, onFilterChange, onApply, o
             type="date"
             name="startDate"
             value={filters.startDate || ''}
-            onChange={handleChange}
+            onChange={handleDateChange}
           />
         </div>
 
@@ -97,17 +128,26 @@ export default function TransactionFilters({ filters, onFilterChange, onApply, o
             type="date"
             name="endDate"
             value={filters.endDate || ''}
-            onChange={handleChange}
+            onChange={handleDateChange}
           />
         </div>
       </div>
 
       <div className="filters-actions">
-        <button type="submit" className="btn-filter-apply">
-          🔍 Apply Filters
+        <button
+          type="button"
+          className="btn-filter-reset"
+          onClick={onReset}
+          disabled={loading}
+        >
+          Reset Filters
         </button>
-        <button type="button" className="btn-filter-reset" onClick={onReset}>
-          Reset
+        <button
+          type="submit"
+          className="btn-filter-apply"
+          disabled={loading}
+        >
+          {loading ? 'Applying...' : 'Apply Filters'}
         </button>
       </div>
     </form>

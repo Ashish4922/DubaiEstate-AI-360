@@ -97,9 +97,25 @@ export async function getTransactions({
 
 /**
  * Fetch platform executive summary and KPIs.
+ * Supports consistent filtering with GET /api/transactions.
+ * @param {Object} [filters]
+ * @param {string} [filters.area]
+ * @param {string} [filters.propertyType]
+ * @param {string} [filters.startDate]
+ * @param {string} [filters.endDate]
  */
-export async function getSummary() {
-  return get('/api/summary');
+export async function getSummary({
+  area = '',
+  propertyType = '',
+  startDate = '',
+  endDate = '',
+} = {}) {
+  return get('/api/summary', {
+    area,
+    property_type: propertyType,
+    start_date: startDate,
+    end_date: endDate,
+  });
 }
 
 /**

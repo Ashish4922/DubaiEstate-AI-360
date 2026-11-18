@@ -1,21 +1,30 @@
 import React from 'react';
 import './Transactions.css';
 
+/**
+ * Format currency in UAE Dirhams (AED) with two decimal places.
+ * Does not mutate underlying value.
+ */
+export function formatCurrencyAED(value) {
+  if (value === null || value === undefined || value === '') return '-';
+  const num = Number(value);
+  if (isNaN(num)) return '-';
+  return `AED ${num.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+/**
+ * Format date consistently (YYYY-MM-DD or readable timestamp).
+ */
+export function formatDateTime(dateStr) {
+  if (!dateStr || typeof dateStr !== 'string') return '-';
+  const trimmed = dateStr.trim();
+  return trimmed || '-';
+}
+
 export default function TransactionTable({ items = [] }) {
-  const formatAED = (value) => {
-    if (value === null || value === undefined) return '-';
-    return `AED ${Number(value).toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-  };
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '-';
-    // Format "2026-01-01 16:21:33" cleanly
-    return dateStr;
-  };
-
   return (
     <div className="table-responsive-container">
       <table className="transactions-table">
@@ -26,34 +35,54 @@ export default function TransactionTable({ items = [] }) {
             <th>Community / Area</th>
             <th>Classification</th>
             <th>Subtype</th>
-            <th>Value (AED)</th>
-            <th>Area (m²)</th>
+            <th>Transaction Value</th>
+            <th>Property Size</th>
             <th>Procedure</th>
           </tr>
         </thead>
         <tbody>
-          {items.map((tx) => (
-            <tr key={tx.transaction_number}>
-              <td className="tx-id">
-                <code>{tx.transaction_number}</code>
-              </td>
-              <td className="tx-date">{formatDate(tx.instance_date)}</td>
-              <td className="tx-area">
-                <strong>{tx.area_en || '-'}</strong>
-              </td>
-              <td>
-                <span className={`pill-type pill-${(tx.prop_type_en || '').toLowerCase()}`}>
-                  {tx.prop_type_en || '-'}
-                </span>
-              </td>
-              <td className="tx-subtype">{tx.prop_sb_type_en || '-'}</td>
-              <td className="tx-value">{formatAED(tx.trans_value)}</td>
-              <td className="tx-area-sqm">
-                {tx.procedure_area ? `${tx.procedure_area.toLocaleString()} m²` : '-'}
-              </td>
-              <td className="tx-procedure">{tx.procedure_en || '-'}</td>
-            </tr>
-          ))}
+          {items.map((tx) => {
+            const propTypeLower = (tx.prop_type_en || '').toLowerCase();
+            const badgeClass =
+              propTypeLower === 'unit'
+                ? 'pill-unit'
+                : propTypeLower === 'building'
+                ? 'pill-building'
+                : propTypeLower === 'land'
+                ? 'pill-land'
+                : 'pill-default';
+
+            return (
+              <tr key={tx.transaction_number || Math.random()}>
+                <td className="tx-id">
+                  <code>{tx.transaction_number || '-'}</code>
+                </td>
+                <td className="tx-date">{formatDateTime(tx.instance_date)}</td>
+                <td className="tx-area">
+                  <strong>{tx.area_en || '-'}</strong>
+                </td>
+                <td>
+                  <span className={`pill-type ${badgeClass}`}>
+                    {tx.prop_type_en || '-'}
+                  </span>
+                </td>
+                <td className="tx-subtype">{tx.prop_sb_type_en || '-'}</td>
+                <td className="tx-value">{formatCurrencyAED(tx.trans_value)}</td>
+                <td className="tx-area-sqm">
+                  {tx.procedure_area !== null && tx.procedure_area !== undefined
+                    ? `${Number(tx.procedure_area).toLocaleString(undefined, {
+                        maximumFractionDigits: 2,
+                      })} m²`
+                    : tx.actual_area !== null && tx.actual_area !== undefined
+                    ? `${Number(tx.actual_area).toLocaleString(undefined, {
+                        maximumFractionDigits: 2,
+                      })} m²`
+                    : '-'}
+                </td>
+                <td className="tx-procedure">{tx.procedure_en || '-'}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

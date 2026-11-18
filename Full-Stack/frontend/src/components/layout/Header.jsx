@@ -43,7 +43,7 @@ export default function Header({ activeTab, onTabChange, backendHealthy }) {
           type={backendHealthy ? 'success' : 'warning'}
           label={backendHealthy ? 'Backend Connected' : 'Connecting to API...'}
         />
-        <StatusBadge type="info" label="Week 1 Complete" />
+        <StatusBadge type="info" label="Week 2 Complete" />
       </div>
     </header>
   );
