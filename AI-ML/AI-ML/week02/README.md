@@ -5,7 +5,7 @@
 **Intern / Contributor:** Nitesh Kumar Barnwal  
 **Domain:** Artificial Intelligence & Machine Learning (AI-ML)  
 **Branch:** `feature/week02-aiml-nitesh`  
-**Milestones Covered:** Day 8 (Dataset Scope), Day 9 (Preprocessing), Day 10 (Baseline Evaluation), Day 11 (Candidate Model Training), Day 12 (Error Diagnostics), Day 13 (Reusable Inference)  
+**Milestones Covered:** Day 8 (Dataset Scope), Day 9 (Preprocessing), Day 10 (Baseline Evaluation), Day 11 (Candidate Model Training), Day 12 (Error Diagnostics), Day 13 (Reusable Inference), Day 14 (Model Card & Documentation)  
 
 ---
 
@@ -19,6 +19,7 @@ The Week 2 AI/ML initiative transitions exploratory models into production-ready
 4. **Day 11 – Candidate Model Training (`candidate_model.ipynb`, `candidate_metrics.json`):** Trained a high-performance `RandomForestRegressor` with sensible regularization (`max_depth=12`, `min_samples_leaf=5`, `max_features='sqrt'`), reducing MAE by **22.73% vs. Dummy** and **95.49% vs. Linear Regression**.
 5. **Day 12 – Model Error Diagnostics (`error_analysis.md`, `plots/`):** Segmented errors across asset classes and districts, revealing sub-840k AED MAE on residential apartments (84% of market) and error concentration in land and ultra-prime waterfront villas.
 6. **Day 13 – Reusable Inference Module (`inference.py`):** Deployed a schema-validated `predict_price(sample)` function with input sanitization, error handling, and in-memory model caching.
+7. **Day 14 – Model Documentation & Governance (`model_card.md`):** Published a comprehensive Model Card covering all 10 standard evaluation, leakage safeguard, and governance sections.
 
 ---
 
@@ -151,9 +152,12 @@ python AI-ML/AI-ML/week02/inference.py
 - [`metrics.json`](metrics.json): Day 10 baseline benchmark metrics.
 - [`candidate_model.ipynb`](candidate_model.ipynb): Day 11 candidate Random Forest experiment notebook.
 - [`candidate_metrics.json`](candidate_metrics.json): Day 11 candidate model metrics.
+- [`model_improvement.ipynb`](model_improvement.ipynb): Day 12 hyperparameter optimization notebook.
 - [`error_analysis.md`](error_analysis.md): Day 12 diagnostic report by property type and district.
-- [`plots/`](plots/): Diagnostic charts (`actual_vs_predicted.png`, `error_by_property_type.png`, `error_by_area.png`).
+- [`plots/`](plots/): Diagnostic charts (`actual_vs_predicted.png`, `error_by_property_type.png`, `error_by_area.png`, `feature_importance.png`).
 - [`inference.py`](inference.py): Day 13 reusable valuation API.
+- [`model_card.md`](model_card.md): Day 14 comprehensive Model Card covering all 10 standard evaluation and governance sections.
+- [`WEEK2_AI_ML_REPORT.md`](WEEK2_AI_ML_REPORT.md): Day 14 end-to-end technical milestone synthesis report.
 - [`models/candidate_pipeline.joblib`](models/candidate_pipeline.joblib): Serialized model pipeline artifact.
 - [`tests/test_preprocess.py`](tests/test_preprocess.py): Day 9 test suite.
 - [`tests/test_inference.py`](tests/test_inference.py): Day 13 test suite.
