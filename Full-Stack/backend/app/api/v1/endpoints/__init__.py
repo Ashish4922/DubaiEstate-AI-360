@@ -1,5 +1,5 @@
-"""API v1 endpoint controllers for DubaiEstate AI 360 Backend.
+"""Export API endpoint modules."""
 
-Endpoints (such as /health on Day 2 and /transactions on Day 3) will be
-registered in this module.
-"""
+from app.api.v1.endpoints import health, transactions
+
+__all__ = ["health", "transactions"]
