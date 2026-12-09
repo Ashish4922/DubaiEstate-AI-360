@@ -3,6 +3,14 @@ import { getTransactions, getSummary } from '../../services/api';
 import TransactionFilters from './TransactionFilters';
 import TransactionTable, { formatCurrencyAED } from './TransactionTable';
 import PaginationControls from './PaginationControls';
+import TransactionDetailDrawer from './TransactionDetailDrawer';
+import { useParallax } from '../../hooks/useMotion';
+import {
+  AlertTriangleIcon,
+  FolderEmptyIcon,
+  RefreshIcon,
+  LayersIcon,
+} from '../common/Icons';
 import './Transactions.css';
 
 const DEFAULT_FILTERS = {
@@ -13,7 +21,7 @@ const DEFAULT_FILTERS = {
 };
 
 /**
- * Format large AED amounts into readable shorthand (e.g. AED 410.12B, AED 2.50M).
+ * Format large AED amounts into readable shorthand (e.g. ~ AED 410.12B).
  */
 function formatShorthandAED(amount) {
   if (amount === null || amount === undefined || isNaN(amount)) return 'AED 0.00';
@@ -28,10 +36,14 @@ function formatShorthandAED(amount) {
   return formatCurrencyAED(num);
 }
 
-export default function TransactionsView() {
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+export default function TransactionsView({ initialArea = '', onConsumeInitialArea }) {
+  const [filters, setFilters] = useState(() => ({
+    ...DEFAULT_FILTERS,
+    area: initialArea || '',
+  }));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [selectedTx, setSelectedTx] = useState(null);
 
   const [data, setData] = useState({
     items: [],
@@ -44,12 +56,9 @@ export default function TransactionsView() {
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Request ID sequence ref to prevent stale / out-of-order responses
   const requestIdRef = useRef(0);
+  const kpiParallax = useParallax(0.035, 14);
 
-  /**
-   * Fetch both transactions and summary KPIs simultaneously using identical filters.
-   */
   const fetchAllData = useCallback(
     async (appliedFilters, targetPage, targetPageSize) => {
       const currentRequestId = ++requestIdRef.current;
@@ -75,7 +84,6 @@ export default function TransactionsView() {
           }),
         ]);
 
-        // Discard result if a newer request was dispatched while this was running
         if (currentRequestId !== requestIdRef.current) {
           return;
         }
@@ -100,9 +108,6 @@ export default function TransactionsView() {
     []
   );
 
-  /**
-   * Fetch only transactions on page change (avoids redundant summary recomputation).
-   */
   const fetchPageOnly = useCallback(
     async (appliedFilters, targetPage, targetPageSize) => {
       const currentRequestId = ++requestIdRef.current;
@@ -141,12 +146,17 @@ export default function TransactionsView() {
     []
   );
 
-  // Initial load
   useEffect(() => {
-    fetchAllData(DEFAULT_FILTERS, 1, 20);
-  }, [fetchAllData]);
+    const startFilters = { ...DEFAULT_FILTERS, area: initialArea || '' };
+    setFilters(startFilters);
+    setPage(1);
+    fetchAllData(startFilters, 1, 20);
+    if (initialArea && onConsumeInitialArea) {
+      onConsumeInitialArea();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Handler for filter field change (with optional auto-apply for dropdowns)
   const handleFilterChange = (field, value, autoApply = false) => {
     const nextFilters = { ...filters, [field]: value };
     setFilters(nextFilters);
@@ -157,33 +167,35 @@ export default function TransactionsView() {
     }
   };
 
-  // Explicit Apply button click or Enter key form submission
+  const handleClearSingleFilter = (field) => {
+    const nextFilters = { ...filters, [field]: '' };
+    setFilters(nextFilters);
+    setPage(1);
+    fetchAllData(nextFilters, 1, pageSize);
+  };
+
   const handleApplyFilters = () => {
     setPage(1);
     fetchAllData(filters, 1, pageSize);
   };
 
-  // Reset all filters to default, resetting pagination and refreshing summary
   const handleResetFilters = () => {
     setFilters(DEFAULT_FILTERS);
     setPage(1);
     fetchAllData(DEFAULT_FILTERS, 1, pageSize);
   };
 
-  // Pagination navigation
   const handlePageChange = (newPage) => {
     setPage(newPage);
     fetchPageOnly(filters, newPage, pageSize);
   };
 
-  // Page size adjustment
   const handlePageSizeChange = (newSize) => {
     setPageSize(newSize);
     setPage(1);
     fetchPageOnly(filters, 1, newSize);
   };
 
-  // Safe KPI extractors
   const kpiCount =
     summary?.kpis?.transaction_count ?? summary?.total_transactions ?? 0;
   const kpiTotalValue =
@@ -197,22 +209,38 @@ export default function TransactionsView() {
     <div className="transactions-view">
       <div className="view-header">
         <div>
-          <h2>Real Estate Transactions Explorer</h2>
+          <span className="section-eyebrow">
+            <span className="section-eyebrow-dot" />
+            <span>Registry Explorer • Synchronized KPIs</span>
+          </span>
+          <h2>
+            Transaction <span className="view-header-serif">Explorer.</span>
+          </h2>
           <p className="view-subtitle">
-            Search, filter, and inspect verified individual transaction records directly from the database with live KPI tracking.
+            Search, filter, and inspect verified individual transaction records with
+            synchronized KPI tracking.
           </p>
         </div>
+        <span className="view-header-pill">
+          <LayersIcon size={14} />
+          <span>Click any row for 22-field registry details</span>
+        </span>
       </div>
 
-      {/* Day 5 Synchronized Summary KPI Cards */}
-      <div className="summary-kpis-container">
-        <div className={`summary-kpis-grid ${summaryLoading ? 'kpis-updating' : ''}`}>
+      {/* Synchronized Summary KPI Cards */}
+      <div ref={kpiParallax.ref} className="summary-kpis-container">
+        <div
+          className={`summary-kpis-grid parallax-layer ${
+            summaryLoading ? 'kpis-updating' : ''
+          }`}
+          style={kpiParallax.style}
+        >
           <div className="kpi-summary-card">
             <div className="kpi-card-header">
               <span className="kpi-label">Transaction Count</span>
               <span className="kpi-badge badge-volume">Volume</span>
             </div>
-            <div className="kpi-value-main">
+            <div className="kpi-value-main tabular-nums">
               {summaryLoading ? '...' : kpiCount.toLocaleString()}
             </div>
             <div className="kpi-meta">Total matching records</div>
@@ -223,10 +251,10 @@ export default function TransactionsView() {
               <span className="kpi-label">Total Transaction Value</span>
               <span className="kpi-badge badge-currency">AED</span>
             </div>
-            <div className="kpi-value-main">
+            <div className="kpi-value-main tabular-nums">
               {summaryLoading ? '...' : formatCurrencyAED(kpiTotalValue)}
             </div>
-            <div className="kpi-meta">
+            <div className="kpi-meta tabular-nums">
               {summaryLoading ? '...' : formatShorthandAED(kpiTotalValue)}
             </div>
           </div>
@@ -236,7 +264,7 @@ export default function TransactionsView() {
               <span className="kpi-label">Median Transaction Value</span>
               <span className="kpi-badge badge-median">Midpoint</span>
             </div>
-            <div className="kpi-value-main">
+            <div className="kpi-value-main tabular-nums">
               {summaryLoading ? '...' : formatCurrencyAED(kpiMedianValue)}
             </div>
             <div className="kpi-meta">Robust median benchmark</div>
@@ -247,7 +275,7 @@ export default function TransactionsView() {
               <span className="kpi-label">Distinct Areas</span>
               <span className="kpi-badge badge-geo">Geography</span>
             </div>
-            <div className="kpi-value-main">
+            <div className="kpi-value-main tabular-nums">
               {summaryLoading ? '...' : kpiAreas.toLocaleString()}
             </div>
             <div className="kpi-meta">Active Dubai communities</div>
@@ -261,21 +289,32 @@ export default function TransactionsView() {
         onFilterChange={handleFilterChange}
         onApply={handleApplyFilters}
         onReset={handleResetFilters}
+        onClearSingleFilter={handleClearSingleFilter}
         loading={loading || summaryLoading}
       />
 
-      {/* Main Table Card with Loading, Empty, and Error States */}
+      {/* Main Table Card */}
       <div className="table-card">
         {loading && (
-          <div className="state-container state-loading">
-            <div className="spinner" />
-            <p>Querying Dubai Land Department transactions...</p>
+          <div className="table-skeleton" aria-busy="true" aria-label="Loading transactions">
+            {[1, 2, 3, 4, 5, 6].map((row) => (
+              <div key={row} className="table-skeleton-row">
+                <div className="skeleton-block" style={{ height: '18px' }} />
+                <div className="skeleton-block" style={{ height: '18px' }} />
+                <div className="skeleton-block" style={{ height: '18px' }} />
+                <div className="skeleton-block" style={{ height: '18px' }} />
+                <div className="skeleton-block" style={{ height: '18px' }} />
+                <div className="skeleton-block" style={{ height: '18px' }} />
+              </div>
+            ))}
           </div>
         )}
 
         {!loading && error && (
           <div className="state-container state-error">
-            <div className="error-icon">⚠️</div>
+            <div className="state-icon-box state-icon-error">
+              <AlertTriangleIcon size={26} />
+            </div>
             <h3>Unable to fetch transactions</h3>
             <p className="error-text">{error}</p>
             <button
@@ -283,31 +322,48 @@ export default function TransactionsView() {
               className="btn-retry"
               onClick={() => fetchAllData(filters, page, pageSize)}
             >
-              Retry Query
+              <RefreshIcon size={14} />
+              <span>Retry Query</span>
             </button>
           </div>
         )}
 
         {!loading && !error && data.items.length === 0 && (
           <div className="state-container state-empty">
-            <div className="empty-icon">📂</div>
+            <div className="state-icon-box state-icon-empty">
+              <FolderEmptyIcon size={26} />
+            </div>
             <h3>No transactions found</h3>
             <p className="empty-text">
-              No records match your selected filter criteria. Try broadening your dates or selecting a different community.
+              No records match your selected filter criteria. Try broadening your dates or
+              selecting a different community.
             </p>
             <button
               type="button"
               className="btn-filter-reset"
               onClick={handleResetFilters}
             >
-              Clear All Filters
+              <RefreshIcon size={14} />
+              <span>Clear All Filters</span>
             </button>
           </div>
         )}
 
         {!loading && !error && data.items.length > 0 && (
           <>
-            <TransactionTable items={data.items} />
+            <div className="table-toolbar">
+              <span>
+                Page <strong className="tabular-nums">{page}</strong> of{' '}
+                <strong className="tabular-nums">{data.totalPages.toLocaleString()}</strong>
+              </span>
+              <span className="tabular-nums">
+                <strong>{data.total.toLocaleString()}</strong> matching records
+              </span>
+            </div>
+            <TransactionTable
+              items={data.items}
+              onSelectTransaction={(tx) => setSelectedTx(tx)}
+            />
             <PaginationControls
               page={page}
               pageSize={pageSize}
@@ -320,6 +376,11 @@ export default function TransactionsView() {
           </>
         )}
       </div>
+
+      <TransactionDetailDrawer
+        transaction={selectedTx}
+        onClose={() => setSelectedTx(null)}
+      />
     </div>
   );
 }
